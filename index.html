@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'aventure des trésors</title>
+<meta name="claude:search" content="Le jeu 5×5 Boud'Art de l'encan EFQC, d'après la maquette de Christian : un corridor de donjon en perspective avec un plancher de 25 dalles, un pion devant et un coffre au fond. Les quêtes s'envoient pour approbation, la fiche de personnage se modifie, les mises actives et les trésors gagnés s'affichent sans aucun prix, et une table d'administration permet à Gendar Bagman d'approuver, de créditer les gains, d'importer les lots et d'exporter. Version de démonstration sans base de données.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=EB+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE un jeu, d'après la maquette de Christian, copiée élément par élément
+   IDEA le corridor d'un donjon vu depuis l'entrée : le plancher de 25 dalles est le plateau
+   COLOUR bois sombre et or pour le cadre, pierre chaude, parchemin, rouge héraldique, vert pour l'envoi
+   TYPE Cormorant Garamond (titres) + EB Garamond
+   LAYOUT laptop : scène à gauche, parchemin à droite, table d'administration dessous ; téléphone : tout en colonne */
+:root{color-scheme:light;--wood:#2b1a0f;--gold:#e7c068;--gold2:#b8862f;--parch:#f4e4c1;--parch2:#e9d3a6;--ink:#2e1d10;--red:#8e1f1f;--red2:#b83a2e;--green:#2f6a2c;--muted:#6b5339;--line:#c9ac78}
+*{box-sizing:border-box;min-width:0}
+html,body{background:#1c120b}
+body{margin:0;color:var(--ink);font:17px/1.45 "EB Garamond",Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;margin:0;line-height:1.05;letter-spacing:-.01em}
+h3{font-size:24px;margin-bottom:4px}
+[hidden]{display:none!important}
+body.hors .connecte-seul{display:none!important}
+.cadre{max-width:1280px;margin:0 auto;background:var(--wood);border:3px solid #6b4423;box-shadow:inset 0 0 0 2px #1a0f07}
+.entete{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:8px;padding:6px max(2vw,10px) 10px;background:linear-gradient(180deg,#3b2414,#24150b);border-bottom:3px solid #7a5128}
+.entete .txt{text-align:center;padding-top:6px}
+.entete small{display:block;color:var(--parch);font:600 clamp(13px,1.8vw,19px) "EB Garamond",serif}
+.entete h1{font-size:clamp(25px,5.2vw,56px);background:linear-gradient(180deg,#ffe6a3,#d9a441 55%,#a9741f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fanion{width:clamp(44px,7vw,92px);height:auto;margin-top:-6px}
+.corps{display:grid;gap:0}
+@media(min-width:960px){.corps{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.scene{position:relative;background:#140c07}
+.scene svg.vue{display:block;width:100%;height:auto}
+.dalle{cursor:pointer}
+.dalle:focus{outline:none}
+.dalle:focus-visible polygon.f,.dalle.choisie polygon.f{stroke:#ffe08a;stroke-width:4}
+.flamme{transform-box:fill-box;transform-origin:50% 90%;animation:vac 1.4s ease-in-out infinite alternate}
+.flamme.b{animation-duration:1s;animation-direction:alternate-reverse}
+@keyframes vac{0%{transform:scale(1,1)}50%{transform:scale(.9,1.1)}100%{transform:scale(1.06,.95)}}
+@media (prefers-reduced-motion:reduce){.flamme{animation:none}}
+.barre{display:flex;justify-content:center;align-items:center;gap:clamp(8px,2.6vw,28px);margin:-8px clamp(10px,4vw,40px) 0;position:relative;padding:8px 16px;border-radius:12px;background:linear-gradient(180deg,#4a2d17,#2a180c);border:3px solid var(--gold2);box-shadow:0 0 0 2px #1a0f07;color:var(--gold);font:700 clamp(18px,3.4vw,30px) "Cormorant Garamond",serif;flex-wrap:nowrap}
+.barre span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.barre i{width:2px;height:32px;background:var(--gold2)}
+.barre svg{width:clamp(24px,4.4vw,34px);height:auto}
+@media(max-width:420px){.barre{padding:8px 10px;margin-inline:10px}}
+.detail{margin:14px clamp(10px,4vw,40px) 18px;background:var(--parch);border:2px solid var(--gold2);border-radius:10px;padding:12px 16px}
+.detail p{margin:6px 0}
+.consigne{font-size:18px}
+.etat{display:inline-block;font-weight:700;font-size:15px;padding:0 9px;border-radius:99px;background:var(--parch2)}
+.etat.ok{background:#d4e9c8;color:#21451b}.etat.att{background:#f5dca5;color:#6a4200}.etat.cours{background:#e3d7f0;color:#41285e}
+.petit{font-size:15px;color:var(--muted)}
+.contrib{border-left:4px solid var(--line);padding:4px 10px;margin:8px 0;background:rgba(255,250,236,.65);white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
+.contrib b{display:block;white-space:normal}
+.contrib.approved{border-color:#4f7f36}.contrib.rejected{border-color:var(--red)}.contrib.pending{border-color:#c9902a}
+.contrib .motif{display:block;white-space:normal;color:var(--red);font-weight:600;margin-top:4px}
+label.champ{display:block;font-weight:700;margin:10px 0 4px}
+input,select,textarea{font:500 17px "EB Garamond",serif;color:var(--ink);background:#fffaf0;border:2px solid var(--line);border-radius:9px;padding:9px 12px;width:100%;min-height:44px}
+textarea{resize:vertical;line-height:1.4}
+.compte{font-size:14px;color:var(--muted);text-align:right}
+.bouton{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;padding:8px 18px;min-height:46px;border-radius:10px;border:3px solid var(--gold2);background:linear-gradient(180deg,#3f8a3a,#2a5f27);color:#fff6e0;font:700 20px "Cormorant Garamond",serif;cursor:pointer;box-shadow:0 0 0 2px #1a0f07}
+.bouton.rouge{background:linear-gradient(180deg,#a8322a,var(--red))}
+.bouton.sobre{background:#fffaf0;color:var(--ink);border-color:var(--line);box-shadow:none}
+.bouton:disabled{opacity:.6;cursor:default}
+.rangee{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.msg{margin:8px 0 0;font-weight:600;color:#2f5a24}
+.err{margin:8px 0 0;font-weight:600;color:var(--red)}
+.parch{background:radial-gradient(ellipse at 30% 20%,#fbf0d6,var(--parch) 60%,#ead2a0);padding:14px clamp(12px,2.4vw,22px) 18px;border-left:3px solid #7a5128}
+.chercher{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;align-items:center}
+.chercheur{width:clamp(70px,12vw,110px);height:auto;grid-row:span 2}
+.recherche{position:relative}
+.recherche svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:20px;height:20px}
+.recherche input{padding-left:40px}
+.cat{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;font-weight:700;white-space:nowrap}
+.puces{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.puces button{font:600 15px "EB Garamond",serif;background:#fffaf0;border:2px solid var(--line);border-radius:99px;padding:6px 14px;min-height:40px;color:var(--ink);cursor:pointer}
+.puces button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff6e2}
+.titre-orne{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0 10px;color:var(--red)}
+.titre-orne h2{font-size:clamp(26px,3.4vw,34px)}
+.titre-orne svg{width:30px;height:26px}
+.fiche{display:grid;grid-template-columns:minmax(110px,40%) minmax(0,1fr);gap:14px;padding:12px;border:2px solid var(--line);border-radius:10px;background:rgba(255,250,236,.55)}
+.portrait{width:100%;height:auto;border:4px solid var(--gold2);outline:2px solid #6b4423;border-radius:4px}
+.fiche dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:0;align-content:start}
+.fiche dt{color:var(--muted)}
+.fiche dd{margin:0;font-weight:700;border-bottom:1px solid #d9c194;padding-bottom:2px;overflow-wrap:anywhere}
+.fiche dd select,.fiche dd input{padding:2px 8px;min-height:36px;font-weight:700}
+@media(max-width:430px){.fiche{grid-template-columns:minmax(0,1fr)}.portrait{max-width:220px;justify-self:center}}
+.invs{display:grid;gap:14px;margin-top:16px}
+@media(min-width:520px){.invs{grid-template-columns:1fr 1fr}}
+.inv{border:2px solid var(--line);border-radius:10px;padding:0 10px 10px;background:rgba(255,250,236,.45)}
+.ruban{display:flex;align-items:center;justify-content:center;gap:8px;margin:-2px -10px 10px;padding:6px 10px;color:#fff3d6;font:700 clamp(19px,2.3vw,23px) "Cormorant Garamond",serif;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%)}
+.ruban.rouge{background:linear-gradient(180deg,#a8322a,var(--red))}
+.ruban.vert{background:linear-gradient(180deg,#4f7f36,#2f5a24)}
+.tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tuile{border-radius:7px;overflow:hidden;border:2px solid #d4bb8c;background:#fffaf0;display:flex;flex-direction:column}
+.tuile .media{display:block;aspect-ratio:4/3;background:radial-gradient(circle at 50% 40%,#5a4636,#2a1f17)}
+.tuile .media svg,.tuile .media img{display:block;width:100%;height:100%;object-fit:cover}
+.tuile.rouge{border-color:#cf4a3e}
+.tuile.rouge .media{background:radial-gradient(circle at 50% 40%,#b85a50,#6e2620)}
+.tuile.gagne{border-color:#7ea25f}
+.tuile b{display:block;text-align:center;font-size:15px;padding:2px 4px 3px;line-height:1.2}
+.tuile.rouge b{color:var(--red2)}
+.tuile.gagne b{color:#2f5a24}
+.tuile .nom{display:block;text-align:center;font-size:13px;letter-spacing:.02em;color:var(--muted);padding:3px 4px 0;line-height:1.15;overflow-wrap:anywhere}
+.tuile select{font-size:14px;min-height:36px;padding:2px 4px;border-radius:6px;margin:4px 4px 2px;width:calc(100% - 8px)}
+.mini{font:600 14px "EB Garamond",serif;border:2px solid var(--line);border-radius:99px;background:#fffaf0;color:var(--ink);padding:4px 10px;min-height:36px;cursor:pointer;margin:2px 4px 6px}
+.mini.vert{background:#3f8a3a;border-color:#2a5f27;color:#fff6e0}
+.vide{font-style:italic;color:var(--muted);grid-column:1/-1;margin:6px 0}
+.lien{display:block;margin:10px auto 0;background:none;border:0;font:600 16px "EB Garamond",serif;color:var(--ink);text-decoration:underline;cursor:pointer;min-height:40px}
+.trouveur{margin-top:8px;padding:8px;border:2px dashed var(--line);border-radius:8px;background:#fffaf0}
+.trouve{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eadcbc;font-size:15px}
+.trouve small{display:block;color:var(--muted)}
+.envoi{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;margin-top:16px;padding:12px 16px;min-height:60px;border-radius:12px;border:3px solid var(--gold2);background:linear-gradient(180deg,#3f8a3a,#2a5f27);color:#fff6e0;font:700 clamp(20px,2.7vw,27px) "Cormorant Garamond",serif;cursor:pointer;box-shadow:0 0 0 2px #1a0f07}
+.envoi svg{width:38px;height:38px;flex:none}
+.envoi:disabled{opacity:.6;cursor:default}
+.boite-msg{white-space:pre-wrap;overflow-wrap:anywhere;background:#fffaf0;border:2px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px;font-size:16px}
+.table-admin{background:radial-gradient(ellipse at 70% 10%,#fbf0d6,var(--parch) 60%,#ead2a0);border-top:3px solid #7a5128;padding:16px clamp(12px,3vw,32px) 20px}
+.table-admin>h2{font-size:clamp(28px,4vw,40px);color:var(--red);text-align:center}
+.admin-grille{display:grid;gap:14px;margin-top:10px}
+@media(min-width:960px){.admin-grille{grid-template-columns:1fr 1fr}}
+.bloc{border:2px solid var(--line);border-radius:10px;padding:10px 14px;background:rgba(255,250,236,.6)}
+.carte{border-bottom:1px dashed var(--line);padding:10px 0}
+.carte:last-child{border-bottom:0}
+.preuve{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0;background:#fffaf0;border-radius:6px;padding:6px 8px}
+.preuve a,.detail a,.carte a{color:#1f4f8a}
+.note{color:#cdb891;font-size:15px;text-align:center;margin:0;padding:10px 16px 14px;background:var(--wood)}
+.note button{font:inherit;color:var(--gold);background:none;border:0;text-decoration:underline;cursor:pointer;min-height:36px}
+</style>
+</head>
+<body>
+<!-- Réglages. Vides = démonstration sans base de données (rien n'est enregistré).
+     Pour le vrai jeu : l'adresse du projet Supabase et sa clé PUBLIQUE seulement (publishable ou anon).
+     Jamais la clé service_role, jamais le mot de passe de la base. -->
+<script type="application/json" id="config">
+{"supabaseUrl": "https://mxlauxdtaarbxkmibrjs.supabase.co", "clePublique": "sb_publishable_XZI1JGcCYmtHCamWgMEUuw_FMzAopQZ", "lienMessenger": ""}
+</script>
+
+
+<div class="cadre">
+  <header class="entete">
+    <svg class="fanion" viewBox="0 0 90 110" aria-hidden="true"><path d="M5 0h80v80L45 108 5 80z" fill="#8e1f1f" stroke="#e7c068" stroke-width="4"/><g fill="#e7c068"><path d="M45 18c-7 9-8 20-2 30h4c6-10 5-21-2-30z"/><path d="M41 47c-10-1-17-8-13-17 6 3 8 9 10 14z"/><path d="M49 47c10-1 17-8 13-17-6 3-8 9-10 14z"/><rect x="31" y="47" width="28" height="5" rx="2"/><path d="M43 52h4l3 14c-3-2-7-2-10 0z"/></g></svg>
+    <div class="txt"><small>Le Collectif d'artistes philanthropes présente</small><h1>EFQC — L'aventure des trésors</h1></div>
+    <svg class="fanion" viewBox="0 0 90 110" aria-hidden="true"><path d="M5 0h80v80L45 108 5 80z" fill="#8e1f1f" stroke="#e7c068" stroke-width="4"/><g fill="#e7c068" stroke="#e7c068" stroke-linecap="round"><path d="M56 70c12-2 16-14 11-26" fill="none" stroke-width="3"/><circle cx="67" cy="43" r="3.5" stroke="none"/><ellipse cx="47" cy="54" rx="9" ry="17" transform="rotate(-22 47 54)" stroke="none"/><path d="M49 66l-5 16M55 63l8 13" stroke-width="5.5" fill="none"/><path d="M44 74l-6 2M64 77l5 0" stroke-width="4" fill="none"/><path d="M42 42l-13-7M43 48l-14 1" stroke-width="5" fill="none"/><polygon points="49.5,28.0 45.6,30.5 47.3,34.8 42.7,34.5 41.6,38.9 38.0,36.0 34.4,38.9 33.3,34.5 28.7,34.8 30.4,30.5 26.5,28.0 30.4,25.5 28.7,21.2 33.3,21.5 34.4,17.1 38.0,20.0 41.6,17.1 42.7,21.5 47.3,21.2 45.6,25.5" stroke="none"/></g><circle cx="35" cy="28" r="6.5" fill="#f3d58a"/><ellipse cx="30" cy="30" rx="4" ry="3" fill="#f3d58a"/><circle cx="34" cy="26" r="1.3" fill="#8e1f1f"/><path d="M27 32l-3 2" stroke="#8e1f1f" stroke-width="1.6"/></svg>
+  </header>
+
+  <div class="corps">
+    <section class="scene" aria-label="Votre aventure, plateau 5 × 5">
+      <svg class="vue" id="vue" viewBox="0 0 700 920" role="group" aria-label="Le corridor du donjon et son plancher de 25 dalles">
+        <defs>
+          <pattern id="brique" width="60" height="30" patternUnits="userSpaceOnUse"><rect width="60" height="30" fill="#6d5640"/><rect x="1" y="1" width="57" height="13" rx="2" fill="#8a7055"/><rect x="-29" y="16" width="57" height="13" rx="2" fill="#7d654c"/><rect x="31" y="16" width="57" height="13" rx="2" fill="#86694e"/></pattern>
+          <linearGradient id="ombreG" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+          <linearGradient id="ombreD" x1="1" x2="0"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+          <radialGradient id="lueur"><stop offset="0" stop-color="#ffbf5e" stop-opacity=".55"/><stop offset="1" stop-color="#ffbf5e" stop-opacity="0"/></radialGradient>
+          <linearGradient id="vitrail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b6fb8"/><stop offset="1" stop-color="#1f3f78"/></linearGradient>
+          <linearGradient id="parchemin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e7c6"/><stop offset="1" stop-color="#dcc08c"/></linearGradient>
+          <g id="torche"><rect x="-4" y="0" width="8" height="40" rx="2" fill="#3b2414"/><path d="M-12 -4h24l-6 10h-12z" fill="#6b4423"/><circle r="40" cy="-18" fill="url(#lueur)"/><path class="flamme" d="M0 -40c-9 12-12 22-9 30a9 9 0 0 0 18 0c3-8-1-18-9-30z" fill="#ff9b3d"/><path class="flamme b" d="M0 -28c-4 7-6 12-4 16a4 4 0 0 0 8 0c2-4 0-9-4-16z" fill="#ffe8a0"/></g>
+        </defs>
+        <rect width="700" height="920" fill="#1b120c"/>
+        <rect x="144" y="150" width="412" height="282" fill="url(#brique)"/>
+        <rect x="144" y="150" width="412" height="282" fill="#2a1a0e" opacity=".18"/>
+        <rect x="144" y="398" width="412" height="34" fill="#5d4834"/>
+        <path d="M303 330v-104a47 47 0 0 1 94 0v104z" fill="#3b2b1e"/>
+        <path d="M314 322v-96a36 36 0 0 1 72 0v96z" fill="url(#vitrail)" stroke="#2a1a0e" stroke-width="4"/>
+        <g stroke="#1a1208" stroke-width="2" fill="none"><path d="M350 190v132M314 262h72M314 298h72"/></g>
+        <rect x="322" y="206" width="17" height="22" fill="#b83a2e" opacity=".8"/><rect x="361" y="206" width="17" height="22" fill="#d9a441" opacity=".8"/>
+        <path d="M331 250h38v24c0 13-9 21-19 25-10-4-19-12-19-25z" fill="#b83a2e" stroke="#e7c068" stroke-width="2"/>
+        <path d="M350 256c-4 5-5 11-1 17h2c4-6 3-12-1-17zM347 272c-6 0-10-4-7-9 3 2 5 5 6 8zM353 272c6 0 10-4 7-9-3 2-5 5-6 8z" fill="#e7c068"/>
+        <rect x="297" y="330" width="106" height="12" fill="#6e5640"/>
+        <g><rect x="208" y="370" width="56" height="62" fill="#8e7a62"/><rect x="202" y="362" width="68" height="12" fill="#a08a70"/><path d="M236 206c-14 0-20 14-20 28v128h40V234c0-14-6-28-20-28z" fill="#cbbca4"/><path d="M223 226c2-12 24-12 26 0l-3 22h-20z" fill="#b3a387"/><rect x="225" y="276" width="24" height="16" rx="2" fill="#efe4cf" transform="rotate(-8 237 284)"/></g>
+        <g><rect x="436" y="370" width="56" height="62" fill="#8e7a62"/><rect x="430" y="362" width="68" height="12" fill="#a08a70"/><path d="M464 218c-12 0-18 12-18 24v120h36V242c0-12-6-24-18-24z" fill="#cbbca4"/><circle cx="464" cy="226" r="11" fill="#d8cbb4"/><path d="M454 214l4-8 6 6 6-6 4 8z" fill="#d9b85e"/><path d="M474 256c14 4 16 30 2 40" stroke="#b3a387" stroke-width="4" fill="none"/></g>
+        <g><rect x="284" y="364" width="10" height="34" fill="#7b2d26"/><rect x="295" y="368" width="9" height="30" fill="#2f5d50"/><rect x="396" y="366" width="10" height="32" fill="#a5793a"/><rect x="407" y="362" width="8" height="36" fill="#7b2d26"/></g>
+        <polygon points="0,40 144,150 144,432 20,846 0,880" fill="url(#brique)"/>
+        <polygon points="700,40 556,150 556,432 680,846 700,880" fill="url(#brique)"/>
+        <polygon points="0,40 144,150 144,432 20,846 0,880" fill="url(#ombreG)"/>
+        <polygon points="700,40 556,150 556,432 680,846 700,880" fill="url(#ombreD)"/>
+        <path d="M0 40l144 110v-30L0 0z" fill="#2a1a0e"/><path d="M700 40L556 150v-30L700 0z" fill="#2a1a0e"/>
+        <g><polygon points="30,232 126,274 126,418 30,440" fill="#c99a3c" stroke="#7a5418" stroke-width="3"/><polygon points="40,248 116,282 116,410 40,426" fill="#6e1f1c"/><ellipse cx="76" cy="314" rx="15" ry="19" fill="#e2b48e"/><path d="M60 314c0-22 34-26 35 0-5-9-25-10-35 0z" fill="#5a3418"/><path d="M52 420c4-46 42-46 48-8z" fill="#3c5a8a"/><rect x="62" y="356" width="30" height="20" fill="#efe1c2" transform="rotate(-14 77 366)"/></g>
+        <g><polygon points="670,232 574,274 574,418 670,440" fill="#c99a3c" stroke="#7a5418" stroke-width="3"/><polygon points="660,248 584,282 584,410 660,426" fill="#8db7d6"/><polygon points="660,352 584,362 584,410 660,426" fill="#5e8a46"/><rect x="608" y="322" width="24" height="36" fill="#cfc4b0"/><path d="M605 322l15-22 15 22z" fill="#7a3a2e"/><rect x="630" y="312" width="10" height="40" fill="#bfb39d"/><path d="M628 312l7-14 7 14z" fill="#7a3a2e"/></g>
+        <use href="#torche" transform="translate(128,212)"/><use href="#torche" transform="translate(572,212)"/>
+        <use href="#torche" transform="translate(44,560) scale(1.3)"/><use href="#torche" transform="translate(656,560) scale(1.3)"/>
+        <path d="M150 64h400l-14 30 14 30H150l14-30z" fill="url(#parchemin)" stroke="#8a6a3a" stroke-width="3"/>
+        <text x="350" y="111" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-weight="700" font-size="56" fill="#7a1a17">Votre aventure</text>
+        <rect x="268" y="132" width="164" height="38" rx="8" fill="#f1dcae" stroke="#8a6a3a" stroke-width="3"/>
+        <text x="350" y="159" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-weight="700" font-size="26" fill="#3b2414">Plateau 5 × 5</text>
+        <g id="plancher"></g>
+        <polygon points="292,846 408,846 420,920 280,920" fill="#8e1f1f"/>
+        <polygon points="300,852 400,852 410,920 290,920" fill="none" stroke="#d9a441" stroke-width="3"/>
+        <path d="M350 864c-4 5-5 11-1 17h2c4-6 3-12-1-17zM347 880c-6 0-10-4-7-9 3 2 5 5 6 8zM353 880c6 0 10-4 7-9-3 2-5 5-6 8z" fill="#d9a441"/>
+        <g fill="#3f6b2c"><ellipse cx="18" cy="830" rx="14" ry="8" transform="rotate(-30 18 830)"/><ellipse cx="36" cy="860" rx="13" ry="7" transform="rotate(20 36 860)"/><ellipse cx="14" cy="884" rx="14" ry="8"/><ellipse cx="44" cy="900" rx="12" ry="7" transform="rotate(-20 44 900)"/></g>
+        <g id="figurines" pointer-events="none"></g>
+      </svg>
+      <div class="barre connecte-seul" aria-label="Vos compteurs">
+        <span><svg viewBox="0 0 34 28" aria-hidden="true"><ellipse cx="13" cy="22" rx="11" ry="4" fill="#b8862f"/><ellipse cx="13" cy="18" rx="11" ry="4" fill="#d9a441"/><ellipse cx="13" cy="14" rx="11" ry="4" fill="#e7c068"/><ellipse cx="23" cy="20" rx="10" ry="4" fill="#d9a441"/><ellipse cx="23" cy="16" rx="10" ry="4" fill="#ffd98a"/></svg>Boud'Art : <b id="ba"></b></span>
+        <i aria-hidden="true"></i>
+        <span><svg viewBox="0 0 34 28" aria-hidden="true"><path d="M2 5c6-2 11-1 15 3 4-4 9-5 15-3v20c-6-2-11-1-15 3-4-4-9-5-15-3z" fill="#e9d3a6" stroke="#b8862f" stroke-width="2"/><path d="M17 8v20" stroke="#b8862f" stroke-width="2"/></svg>Expérience : <b id="xp"></b></span>
+      </div>
+      <div class="detail" id="detail" aria-live="polite"></div>
+    </section>
+
+    <section class="parch" aria-label="Vos trésors et votre personnage">
+      <p class="hors-seul petit" id="avantEntree">Votre fiche, vos mises et vos trésors apparaissent ici une fois entré dans l'aventure.</p>
+      <div class="connecte-seul">
+        <div class="chercher">
+          <svg class="chercheur" viewBox="0 0 110 110" aria-hidden="true"><path d="M20 108c2-30 14-46 34-46s32 16 34 46z" fill="#8e1f1f"/><path d="M30 52c-2-26 10-40 26-40 14 0 24 10 26 22l-6 6z" fill="#a8322a"/><path d="M70 22l22 20-8 4z" fill="#a8322a"/><ellipse cx="54" cy="52" rx="16" ry="18" fill="#e2b48e"/><path d="M40 60c4 12 24 14 30 0 0 10-6 18-15 18s-15-8-15-18z" fill="#6b4423"/><circle cx="82" cy="52" r="12" fill="#cfe3ec" stroke="#b8862f" stroke-width="4"/><path d="M73 61l-10 12" stroke="#5a3418" stroke-width="5" stroke-linecap="round"/></svg>
+          <label class="recherche" for="q"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="#6b5339" stroke-width="2.4" fill="none"/><path d="M13 13l5 5" stroke="#6b5339" stroke-width="2.4"/></svg><input id="q" type="search" placeholder="Rechercher un trésor…" autocomplete="off" aria-label="Rechercher un trésor"></label>
+          <label class="cat" for="cat">Catégories :<select id="cat"></select></label>
+        </div>
+        <div class="puces" id="puces"></div>
+
+        <div class="titre-orne"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M15 2c-4 5-5 11-1 17h2c4-6 3-12-1-17zM12 18c-6 0-10-4-7-9 3 2 5 5 6 8zM18 18c6 0 10-4 7-9-3 2-5 5-6 8z" fill="#8e1f1f"/></svg><h2>Fiche de personnage</h2><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M15 2c-4 5-5 11-1 17h2c4-6 3-12-1-17zM12 18c-6 0-10-4-7-9 3 2 5 5 6 8zM18 18c6 0 10-4 7-9-3 2-5 5-6 8z" fill="#8e1f1f"/></svg></div>
+        <div class="fiche">
+          <svg class="portrait" viewBox="0 0 200 220" role="img" aria-label="Portrait du personnage"><defs><linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e6a8e"/><stop offset="1" stop-color="#d9b77a"/></linearGradient></defs><rect width="200" height="220" fill="url(#ciel)"/><ellipse cx="60" cy="40" rx="40" ry="12" fill="#f3ddb0" opacity=".5"/><path d="M14 220c6-50 40-76 86-76s80 26 86 76z" fill="#8e1f1f"/><path d="M64 220c4-34 18-52 36-52s32 18 36 52z" fill="#e9d3a6"/><path d="M70 168l30 52 30-52" fill="#5a3418"/><rect x="128" y="60" width="26" height="118" rx="10" fill="#c9a66a" transform="rotate(18 141 119)"/><path d="M56 104c-8-46 18-74 48-72 34 2 50 34 40 76-6 22-18 34-26 40l-30 2c-16-10-28-24-32-46z" fill="#6b3a1a"/><ellipse cx="100" cy="102" rx="30" ry="36" fill="#eac2a0"/><path d="M70 92c8-30 52-34 62-2-12-14-44-18-62 2z" fill="#6b3a1a"/><circle cx="89" cy="100" r="3" fill="#3b2414"/><circle cx="112" cy="100" r="3" fill="#3b2414"/><path d="M90 120c6 6 16 6 22 0" stroke="#a04a3a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M58 112c-6 20 0 38 10 50M142 112c6 20 0 38-10 50" stroke="#6b3a1a" stroke-width="10" fill="none" stroke-linecap="round"/></svg>
+          <div>
+            <dl>
+              <dt>Nom :</dt><dd id="nom"></dd>
+              <dt>Surnom :</dt><dd id="surnom"></dd>
+              <dt>Statut :</dt><dd><select id="statut" aria-label="Statut"><option>En voyage</option><option>Disponible</option><option>Indisponible</option></select></dd>
+              <dt>Niveau :</dt><dd id="niveau"></dd>
+              <dt>Rang :</dt><dd id="rang"></dd>
+            </dl>
+            <button class="mini" id="modifier">Modifier mon nom</button>
+            <p class="err" id="ficheErr" hidden></p>
+          </div>
+        </div>
+
+        <div class="invs">
+          <div class="inv"><div class="ruban rouge">Mes mises actives</div><div class="tuiles" id="mises"></div>
+            <button class="lien" id="ajouter">+ Ajouter une mise</button>
+            <div class="trouveur" id="trouveur" hidden>
+              <label class="champ" for="cherLot">Numéro ou nom du lot</label>
+              <input id="cherLot" type="search" autocomplete="off" placeholder="#015729 ou « pichet »">
+              <div id="trouves"></div>
+            </div>
+            <p id="invMsg" hidden></p>
+          </div>
+          <div class="inv"><div class="ruban vert">Mes trésors gagnés</div><div class="tuiles" id="tresors"></div><button class="lien" id="tous"></button></div>
+        </div>
+        <button class="envoi" id="envoi"><svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="18" fill="#fff6e0"/><path d="M10 17c0-5 4-8 9-8s9 3 9 8-4 8-9 8c-1 0-2 0-3-.3L12 27l1-4c-2-1.6-3-3.6-3-6z" fill="#2f6a2c"/></svg><span>Envoyez-moi mes trésors, s'il vous plaît</span></button>
+        <div id="envoiZone" hidden></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="table-admin" id="admin" hidden aria-label="Table de Gendar Bagman">
+    <h2>Table de Gendar Bagman</h2>
+    <p class="petit" style="text-align:center">Visible seulement par l'administration. Rien de ce qui est ici n'apparaît aux joueurs.</p>
+    <p class="msg" id="adminMsg" hidden></p>
+    <div class="admin-grille">
+      <div class="bloc"><h3>Contributions à lire</h3><div id="file"></div></div>
+      <div class="bloc"><h3>Gains à créditer</h3><p class="petit">Un Boud'Art par item gagné, après vérification que le gain est réel.</p><div id="gains"></div></div>
+      <div class="bloc"><h3>Encans</h3><div id="encans"></div></div>
+      <div class="bloc"><h3>Importer les lots d'un encan</h3>
+        <p class="petit">Collez le fichier d'import (JSON : title, album, ends_at, lots). Aucun prix n'y entre.</p>
+        <input type="file" id="importFichier" accept=".json,application/json" aria-label="Choisir le fichier d'import">
+        <textarea id="importTexte" rows="5" aria-label="Contenu du fichier d'import" placeholder='{"title":"Encan du …","album":"https://www.facebook.com/media/set/?set=…","ends_at":"2026-12-13T20:00:00-05:00","lots":[…]}'></textarea>
+        <div class="rangee"><button class="bouton sobre" id="importVerifier">Vérifier</button><button class="bouton" id="importer" disabled>Importer</button></div>
+        <div id="importRapport"></div>
+      </div>
+      <div class="bloc"><h3>Sauvegarde</h3><p class="petit">L'export complet contient des données privées des joueurs : ne pas le publier.</p><button class="bouton sobre" id="exporter">Télécharger l'export complet</button></div>
+    </div>
+  </section>
+  <p class="note" id="note"></p>
+</div>
+
+<script>
+(() => {
+'use strict';
+const CFG = JSON.parse(document.getElementById('config').textContent);
+const DEMO = !CFG.supabaseUrl && !!document.getElementById('demo');
+const SANS_REGLAGES = !CFG.supabaseUrl && !DEMO;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plat = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const RANGEES = ['Aventurier', 'Chineur', 'Brocanteur', 'Antiquaire', 'Légende'];
+const STATUTS = ['En voyage', 'Disponible', 'Indisponible'];
+const ETATS = ['Je mène', 'Dépassé', 'Gagné — à payer'];
+const niveauDe = xp => Math.min(5, 1 + Math.floor((xp || 0) / 50));
+const CATS = {'#Militaria':'Militaria','#Bijoux':'Bijoux','#Antiquité':'Antiquité','#Cuisine':'Cuisine','#Monnaie':'Monnaie','#Religion':'Religion','#LivresEtRevues':'Livres et revues','#JeuxEtJouets':'Jeux et jouets','#Voiture':'Voiture','#CartesMagic':'Cartes Magic','#ÉpinglettesEtMacarons':'Épinglettes et macarons','#Photos':'Photos','#Ephemera':'Ephemera','#Publicité':'Publicité','#Sport':'Sport','#CéramiquePorcelaineEtVerre':'Céramique, porcelaine et verre','#Musique':'Musique','#Outils':'Outils','#VêtementsEtTextiles':'Vêtements et textiles','#Tobacciana':'Tobacciana','#Médiéval':'Médiéval','#Curiosité':'Curiosité','#MCM':'MCM','#Décoration':'Décoration','#FaitMain':'Fait main','#CadreEtPeinture':'Cadre et peinture','#ChandelierEtLuminaire':'Chandelier et luminaire','#Steampunk':'Steampunk','#PiècesEtProjets':'Pièces et projets','#Bureau':'Bureau','#Apparat':'Apparat','#ChambreÀCoucher':'Chambre à coucher','#Médical':'Médical','#Noël':'Noël','#Question':'Question','#CartePostale':'Carte postale','#FilmEtSérie':'Film et série'};
+const libCat = c => CATS[c] || String(c || '').replace(/^#/, '');
+const FB = /^https:\/\/([a-zA-Z0-9-]+\.)?facebook\.com\//;
+const nouvelId = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+
+/* ---------- Accès au serveur : Supabase (vrai jeu) ---------- */
+const Reel = (() => {
+  const base = String(CFG.supabaseUrl || '').replace(/\/+$/, ''), cle = CFG.clePublique || '';
+  const CLE = 'efqc-session';
+  let ses = null;
+  try { ses = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { ses = null; }
+  const garder = s => { ses = s; try { s ? localStorage.setItem(CLE, JSON.stringify(s)) : localStorage.removeItem(CLE); } catch (e) {} };
+  const session = (r, courriel) => ({ access: r.access_token, refresh: r.refresh_token, expire: Date.now() + (Number(r.expires_in) || 3600) * 1000, courriel: (r.user && r.user.email) || courriel || '' });
+  async function appel(chemin, { method = 'POST', corps, jeton } = {}) {
+    const h = { apikey: cle, 'Content-Type': 'application/json' };
+    if (jeton) h.Authorization = 'Bearer ' + jeton;
+    let rep;
+    try { rep = await fetch(base + chemin, { method, headers: h, body: corps === undefined ? undefined : JSON.stringify(corps) }); }
+    catch (e) { throw new Error('La connexion au jeu a échoué. Vérifiez votre réseau, puis réessayez.'); }
+    const txt = await rep.text(); let data = null;
+    try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = txt; }
+    if (!rep.ok) { const m = data && (data.message || data.msg || data.error_description || data.error); const err = new Error(m || ('Erreur ' + rep.status)); err.status = rep.status; throw err; }
+    return data;
+  }
+  async function rafraichir() {
+    try { garder(session(await appel('/auth/v1/token?grant_type=refresh_token', { corps: { refresh_token: ses.refresh } }), ses.courriel)); }
+    catch (e) { if (e.status) garder(null); throw e; }
+  }
+  async function jeton() {
+    if (!ses) return null;
+    if (Date.now() > ses.expire - 60000) await rafraichir();
+    return ses && ses.access;
+  }
+  async function avecJeton(fn) {
+    const j = await jeton(); if (!j) throw new Error('Connexion requise');
+    try { return await fn(j); }
+    catch (e) { if (e.status !== 401 || !ses) throw e; await rafraichir(); return fn(ses.access); }
+  }
+  return {
+    connecte: () => !!ses,
+    courriel: () => (ses && ses.courriel) || '',
+    retourDuLien() {
+      const h = new URLSearchParams(location.hash.slice(1));
+      if (!h.get('access_token') && !h.get('error_description')) return null;
+      history.replaceState(null, '', location.pathname + location.search);
+      if (h.get('access_token')) { garder({ access: h.get('access_token'), refresh: h.get('refresh_token'), expire: Date.now() + (Number(h.get('expires_in')) || 3600) * 1000, courriel: '' }); return null; }
+      return h.get('error_description');
+    },
+    demanderCode: courriel => appel('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { corps: { email: courriel, create_user: true } }),
+    async verifierCode(courriel, code) { garder(session(await appel('/auth/v1/verify', { corps: { type: 'email', email: courriel, token: code } }), courriel)); },
+    async sortir() { const j = ses && ses.access; garder(null); if (j) { try { await appel('/auth/v1/logout', { jeton: j }); } catch (e) {} } },
+    rpc: (fn, args = {}) => avecJeton(j => appel('/rest/v1/rpc/' + fn, { corps: args, jeton: j })),
+    encans: () => avecJeton(j => appel('/rest/v1/efqc_auctions?select=id,title,ends_at,closed&order=ends_at.desc&limit=12', { method: 'GET', jeton: j })),
+    lots: ids => ids.length ? avecJeton(j => appel('/rest/v1/efqc_lots?select=id,auction_id,name,number,category,url,photo_url&auction_id=in.(' + ids.join(',') + ')', { method: 'GET', jeton: j })) : Promise.resolve([])
+  };
+})();
+
+/* ---------- Démonstration : les mêmes règles que le serveur, en mémoire ---------- */
+const Demo = !DEMO ? null : (() => {
+  const D = JSON.parse(document.getElementById('demo').textContent);
+  const lot = id => D.lots.find(l => l.id === id);
+  const encan = id => D.encans.find(e => e.id === id);
+  const fini = e => new Date(e.ends_at) <= new Date();
+  const st = {
+    p: Object.assign({}, D.joueur), admin: false,
+    actions: D.actions.map((a, i) => Object.assign({ id: 'a' + i, created_at: new Date(Date.now() - (60 - i) * 3600e3).toISOString() }, a)),
+    faites: new Set(D.actions.filter(a => a.user === 'moi' && a.status === 'approved' && D.quetes[a.quest_id].target === 1).map(a => a.quest_id)),
+    actives: new Map(D.actives), acquis: D.acquis.slice(), credits: new Set(D.credits)
+  };
+  const erreur = m => { throw new Error(m); };
+  const norm = s => String(s).trim().replace(/\s+/g, ' ').toLowerCase();
+  const compte = (qid, s) => st.actions.filter(a => a.user === 'moi' && a.quest_id === qid && s.includes(a.status)).length;
+  const API = {
+    connecte: () => true, courriel: () => '',
+    basculerAdmin() { st.admin = !st.admin; },
+    async rpc(fn, a = {}) {
+      const P = st.p, niv = niveauDe(P.xp);
+      switch (fn) {
+        case 'efqc_snapshot': return {
+          player: Object.assign({}, P), admin: st.admin,
+          active: [...st.actives].map(([id, s]) => ({ status: s, lot: lot(id), closed: encan(lot(id).auction_id).closed, ended: fini(encan(lot(id).auction_id)) })).filter(x => !x.closed || x.status === 'Gagné — à payer'),
+          acquired: st.acquis.map(lot),
+          quests: D.quetes.filter(q => Math.floor(q.id / 5) === niv - 1).map(q => Object.assign({}, q, { done: st.faites.has(q.id), progress: compte(q.id, ['approved']), pending: compte(q.id, ['pending']) }))
+        };
+        case 'efqc_features': {
+          const qt = id => D.quetes[id].title, nom = u => u === 'moi' ? P : D.autres[u];
+          const r = { catalog: [], goals: [], spends: [], reviews: st.actions.filter(x => x.user === 'moi').slice().reverse().map(x => ({ id: x.id, title: qt(x.quest_id), evidence: x.evidence, status: x.status, reason: x.reason || null })) };
+          if (st.admin) {
+            r.queue = st.actions.filter(x => x.status === 'pending').map(x => ({ id: x.id, name: nom(x.user).name, nickname: nom(x.user).nickname, quest: qt(x.quest_id), evidence: x.evidence, created_at: x.created_at }));
+            r.wins = [...st.actives].filter(([id, s]) => s === 'Gagné — à payer' && !st.credits.has(id)).concat(st.acquis.filter(id => !st.credits.has(id)).map(id => [id])).map(([id]) => ({ uid: 'moi', lid: id, name: P.name, nickname: P.nickname, lot: lot(id).name, number: lot(id).number, url: lot(id).url || null }));
+            r.journal = [];
+          }
+          return r;
+        }
+        case 'efqc_profile':
+          if (!String(a.n).trim() || String(a.n).trim().length > 45 || !String(a.nick).trim() || String(a.nick).trim().length > 45) erreur('Nom invalide');
+          if (!STATUTS.includes(a.s)) erreur('Statut invalide');
+          Object.assign(P, { name: String(a.n).trim(), nickname: String(a.nick).trim(), status: a.s }); return null;
+        case 'efqc_welcome': P.welcome_seen = true; return null;
+        case 'efqc_quest': {
+          const q = D.quetes[a.qid], t = String(a.evidence_text || '');
+          if (!q || Math.floor(q.id / 5) !== niv - 1) erreur('Quête verrouillée');
+          if (st.faites.has(q.id)) erreur('Quête déjà complétée');
+          if (t.trim().length < 15 || t.trim().length > 4000) erreur('Contribution réelle requise');
+          if (q.kind === 'reveal' && !/https:\/\/([a-zA-Z0-9-]+\.)?facebook\.com\//.test(t)) erreur('Lien Facebook et commentaire requis');
+          if (compte(q.id, ['pending', 'approved']) >= q.target) erreur('Toutes les contributions requises sont déjà soumises');
+          if (st.actions.some(x => x.user === 'moi' && x.status !== 'rejected' && norm(x.evidence) === norm(t))) erreur('Contribution déjà soumise');
+          st.actions.push({ id: nouvelId(), user: 'moi', quest_id: q.id, status: 'pending', evidence: t.trim(), created_at: new Date().toISOString() }); return null;
+        }
+        case 'efqc_review': {
+          if (!st.admin) erreur('Administrateur requis');
+          const x = st.actions.find(y => y.id === a.aid); if (!x) erreur('Contribution inconnue');
+          if (x.status !== 'pending') erreur('Contribution déjà traitée');
+          if (!a.approve) { const m = String(a.reason || '').trim(); if (!m || m.length > 300) erreur('Raison requise (300 caractères maximum)'); x.status = 'rejected'; x.reason = m; return null; }
+          x.status = 'approved';
+          if (x.user === 'moi') { const q = D.quetes[x.quest_id]; if (!st.faites.has(q.id) && compte(q.id, ['approved']) >= q.target) { st.faites.add(q.id); P.xp += q.xp; P.boudart += q.reward; } }
+          return null;
+        }
+        case 'efqc_mark': {
+          const l = lot(a.lid), e = l && encan(l.auction_id);
+          if (!e || e.closed) erreur('Encan fermé ou inconnu');
+          if (st.acquis.includes(a.lid)) erreur('Déjà acquis');
+          if (!ETATS.includes(a.st)) erreur('État invalide');
+          if (a.st === 'Gagné — à payer' && !fini(e)) erreur('Attendre la fin de l’encan pour déclarer un gain');
+          st.actives.set(a.lid, a.st); return null;
+        }
+        case 'efqc_paid':
+          if (st.actives.get(a.lid) !== 'Gagné — à payer') erreur('Gain non déclaré');
+          st.actives.delete(a.lid); if (!st.acquis.includes(a.lid)) st.acquis.unshift(a.lid); return null;
+        case 'efqc_verify_win':
+          if (!st.admin) erreur('Administrateur requis');
+          if (st.credits.has(a.lid)) erreur('Gain déjà crédité');
+          st.credits.add(a.lid); P.boudart += 1; return null;
+        case 'efqc_close': {
+          if (!st.admin) erreur('Administrateur requis');
+          const e = encan(a.aid); if (!e || !fini(e)) erreur('Encan inconnu ou en cours');
+          e.closed = true; for (const [id, s] of [...st.actives]) if (lot(id).auction_id === e.id && s !== 'Gagné — à payer') st.actives.delete(id); return null;
+        }
+        case 'efqc_import': {
+          if (!st.admin) erreur('Administrateur requis');
+          const p = a.payload, id = 'enc-' + nouvelId();
+          D.encans.unshift({ id, title: p.title, ends_at: p.ends_at, closed: false });
+          p.lots.forEach(l => D.lots.push({ id: nouvelId(), auction_id: id, name: String(l.name).trim().toUpperCase(), number: l.number || ((String(l.name).match(/#[0-9]+(?:[A-Za-z]{2})?(?![A-Za-z0-9])/) || [''])[0]), category: l.category, url: l.url, photo_url: l.photo_url || null }));
+          return p.lots.length;
+        }
+        case 'efqc_export': if (!st.admin) erreur('Administrateur requis'); return { demonstration: true, joueur: P, contributions: st.actions, actives: [...st.actives], acquis: st.acquis };
+      }
+      erreur('Fonction inconnue');
+    },
+    encans: async () => D.encans.slice().sort((x, y) => new Date(y.ends_at) - new Date(x.ends_at)),
+    lots: async ids => D.lots.filter(l => ids.includes(l.auction_id))
+  };
+  return API;
+})();
+const API = DEMO ? Demo : Reel;
+
+/* ---------- Dessins ---------- */
+const OBJ = {
+  livre:'<rect x="28" y="16" width="44" height="46" rx="3" fill="#6e3b1e"/><rect x="28" y="16" width="7" height="46" fill="#4a2510"/><path d="M53 30c-3 4-4 8-1 12h2c3-4 2-8-1-12zM50 41c-4 0-7-3-5-6 2 1 3 3 4 5zM56 41c4 0 7-3 5-6-2 1-3 3-4 5z" fill="#d9a441"/>',
+  montre:'<circle cx="50" cy="40" r="20" fill="#d9a441"/><circle cx="50" cy="40" r="16" fill="#fbf6ea"/><path d="M50 40V29M50 40l7 4" stroke="#2a1a0e" stroke-width="2.4" stroke-linecap="round"/><rect x="46" y="14" width="8" height="7" rx="2" fill="#b8862f"/><circle cx="50" cy="11" r="4" fill="none" stroke="#b8862f" stroke-width="2"/>',
+  medaille:'<path d="M42 8h16l-2 18h-12z" fill="#a8322a"/><rect x="47" y="8" width="6" height="18" fill="#f3f0e8"/><path d="M50 28l5 9 10 1-7 7 2 10-10-5-10 5 2-10-7-7 10-1z" fill="#e9e4d6" stroke="#b8862f" stroke-width="2"/><circle cx="50" cy="44" r="4" fill="#a8322a"/>',
+  vase:'<path d="M42 14h16v6c10 6 14 16 12 28-2 10-8 14-20 14s-18-4-20-14c-2-12 2-22 12-28z" fill="#f3f1ec"/><path d="M36 38c8-6 20-6 28 0M38 48c8 4 16 4 24 0" stroke="#2c5aa0" stroke-width="3" fill="none"/><circle cx="50" cy="42" r="4" fill="#2c5aa0"/>',
+  boite:'<rect x="24" y="20" width="52" height="40" rx="3" fill="#e2b33a"/><rect x="24" y="20" width="52" height="8" fill="#b8862f"/><text x="50" y="44" text-anchor="middle" font-family="Georgia,serif" font-size="9" font-weight="700" fill="#3b2414">CHOCOLAT</text><circle cx="34" cy="52" r="4" fill="#a8322a"/>',
+  bronze:'<ellipse cx="50" cy="62" rx="20" ry="4" fill="#3b2414"/><path d="M38 60c0-14 4-24 12-24 2-8 10-8 12 0 2 6-2 10-6 12 4 4 6 8 6 12z" fill="#8a6a3a"/><circle cx="55" cy="26" r="6" fill="#9c7a44"/>',
+  tasse:'<ellipse cx="50" cy="56" rx="28" ry="6" fill="#fbf6ea"/><path d="M32 30h36v14c0 8-8 12-18 12s-18-4-18-12z" fill="#fbf6ea"/><path d="M68 34c8 0 8 10 0 10" stroke="#fbf6ea" stroke-width="4" fill="none"/><circle cx="42" cy="40" r="3.5" fill="#c94a6a"/><circle cx="54" cy="44" r="3" fill="#c94a6a"/><path d="M44 46l4-2" stroke="#4f7f36" stroke-width="2"/>',
+  tableau:'<rect x="22" y="16" width="56" height="44" fill="#c99a3c" stroke="#7a5418" stroke-width="2"/><rect x="28" y="22" width="44" height="32" fill="#9cc4de"/><path d="M28 44l14-10 12 8 18-6v18H28z" fill="#5e8a46"/><rect x="48" y="36" width="8" height="8" fill="#e9dcc2"/>',
+  bougeoir:'<rect x="40" y="58" width="20" height="5" rx="2" fill="#b8862f"/><path d="M44 58c0-10 4-14 6-30 2 16 6 20 6 30z" fill="#d9a441"/><rect x="46" y="18" width="8" height="12" fill="#fbf6ea"/><path d="M50 8c-3 4-3 7 0 9 3-2 3-5 0-9z" fill="#ff9b3d"/>',
+  livrerouge:'<rect x="30" y="14" width="40" height="48" rx="3" fill="#8e1f1f"/><rect x="30" y="14" width="7" height="48" fill="#5e1212"/><rect x="42" y="24" width="22" height="3" fill="#d9a441"/><rect x="42" y="30" width="22" height="2" fill="#d9a441"/>',
+  verre:'<path d="M36 12h28l-4 26c-2 6-6 8-10 8s-8-2-10-8z" fill="#e8f1f5" opacity=".9"/><path d="M40 18l20 0M42 26l16 0" stroke="#a9c6d2" stroke-width="2"/><rect x="48" y="46" width="4" height="12" fill="#e8f1f5"/><ellipse cx="50" cy="60" rx="12" ry="3" fill="#e8f1f5"/>',
+  broche:'<ellipse cx="50" cy="38" rx="22" ry="17" fill="#c9a13c"/><ellipse cx="50" cy="38" rx="10" ry="8" fill="#7a3fa0"/><g fill="#f3f0e8"><circle cx="31" cy="38" r="3"/><circle cx="69" cy="38" r="3"/><circle cx="50" cy="23" r="3"/><circle cx="50" cy="53" r="3"/></g>',
+  piece:'<circle cx="50" cy="38" r="20" fill="#c9cdd4"/><circle cx="50" cy="38" r="15" fill="none" stroke="#8a8f98" stroke-width="2"/><text x="50" y="44" text-anchor="middle" font-family="Georgia,serif" font-size="15" font-weight="700" fill="#5d626b">25</text>'
+};
+function media(l) {
+  let m;
+  if (l.photo_url && /^https:\/\//.test(l.photo_url)) m = '<img src="' + esc(l.photo_url) + '" alt="" loading="lazy">';
+  else if (l.dessin && OBJ[l.dessin]) m = '<svg viewBox="0 0 100 75" aria-hidden="true">' + OBJ[l.dessin] + '</svg>';
+  else m = '<svg viewBox="0 0 100 75" aria-hidden="true"><circle cx="50" cy="33" r="20" fill="#d9a441" stroke="#7a5418" stroke-width="2"/><text x="50" y="41" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-weight="700" fill="#3b2414">' + esc(libCat(l.category).charAt(0)) + '</text><text x="50" y="68" text-anchor="middle" font-family="Georgia,serif" font-size="10" fill="#f4e4c1">' + esc(l.number || '') + '</text></svg>';
+  return l.url && FB.test(l.url) ? '<a class="media" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer" title="Voir la publication">' + m + '</a>' : '<span class="media">' + m + '</span>';
+}
+const GRAVURES = {'4-1':'livre','4-4':'pieces','3-3':'palette','2-0':'poignee','2-4':'livres','1-1':'parchemin'};
+const GRAV = {
+  livre:'<path d="M-22 -4c8-4 14-4 22 2 8-6 14-6 22-2v18c-8-4-14-4-22 2-8-6-14-6-22-2z"/><path d="M0 -2v18"/><path d="M-30 -10c-4 10 0 22 10 28M30 -10c4 10 0 22-10 28"/>',
+  pieces:'<ellipse cx="-6" cy="8" rx="16" ry="6"/><ellipse cx="-6" cy="2" rx="16" ry="6"/><ellipse cx="10" cy="-4" rx="16" ry="6"/>',
+  palette:'<path d="M-20 0c0-14 14-20 26-16 14 4 18 18 8 22-6 2-4 8-10 10-14 4-24-4-24-16z"/><circle cx="-8" cy="-6" r="3"/><circle cx="4" cy="-10" r="3"/><path d="M8 4l20-22"/>',
+  poignee:'<path d="M-30 0l12-8 10 4 8-4 10 6 12-6 8 8-14 10-10-6-10 8-10-6z"/>',
+  livres:'<path d="M-22 6h44v8h-44zM-18 -2h38v8h-38zM-20 -10h40v8h-40z"/>',
+  parchemin:'<path d="M-20 -12h34c4 0 4 6 0 6v18c0 4-4 6-8 6h-30c4 0 6-4 4-8z"/><path d="M-12 -2h18M-12 4h18"/><path d="M14 -16l14 -10"/>'
+};
+function lier(t) { return esc(t).replace(/https:\/\/([a-zA-Z0-9-]+\.)?facebook\.com\/[^\s<]*/g, u => '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + u + '</a>'); }
+
+/* ---------- État de l'écran ---------- */
+let V = null;      // ce que le serveur a renvoyé, mis en forme
+const S = { choix: null, cat: '', q: '', tous: false, msg: '', err: '', brouillon: {}, occupe: false, edition: false, etape: 'courriel', courriel: '', encans: [], lotsOuverts: null, confirmer: null, refus: null, adminMsg: '' };
+
+function vue(snap, feat) {
+  const niv = niveauDe(snap.player.xp), grille = [];
+  const parId = new Map((snap.quests || []).map(q => [q.id, q]));
+  for (let r = 0; r < 5; r++) {
+    grille.push([0, 1, 2, 3, 4].map(c => {
+      const id = r * 5 + c;
+      if (r < niv - 1) return { id, etat: 'approuvee', passee: true };
+      if (r > niv - 1) return { id, etat: 'verrouillee' };
+      const q = parId.get(id);
+      if (!q) return { id, etat: 'verrouillee' };
+      const etat = q.done ? 'approuvee' : q.pending > 0 ? 'en_attente' : q.progress > 0 ? 'en_cours' : 'a_faire';
+      return Object.assign({ etat }, q);
+    }));
+  }
+  return { p: snap.player, admin: !!snap.admin, niv, grille, mises: snap.active || [], tresors: snap.acquired || [], reviews: (feat && feat.reviews) || [], file: (feat && feat.queue) || [], gains: (feat && feat.wins) || [] };
+}
+
+async function charger() {
+  const [snap, feat] = await Promise.all([API.rpc('efqc_snapshot'), API.rpc('efqc_features')]);
+  const avant = V && V.niv;
+  V = vue(snap, feat);
+  if (avant && avant !== V.niv) S.choix = null;
+  try { S.encans = await API.encans(); } catch (e) { S.encans = []; }
+  rendreTout();
+}
+async function agir(fn, args, apres, ou = 'detail') {
+  if (S.occupe) return;
+  S.occupe = true; S.err = S.errInv = S.errAdmin = S.msgInv = S.adminMsg = ''; if (ou === 'detail') S.msg = ''; boutons(true);
+  try { await API.rpc(fn, args); if (apres) apres(); await charger(); }
+  catch (e) {
+    if (/Connexion requise|JWT/.test(e.message) && !DEMO) { await Reel.sortir(); V = null; S.err = 'Votre session a expiré. Entrez de nouveau.'; }
+    else S[{ detail: 'err', inv: 'errInv', admin: 'errAdmin' }[ou]] = e.message;
+    rendreTout();
+  }
+  finally { S.occupe = false; boutons(false); }
+}
+function boutons(off) {
+  document.querySelectorAll('button[data-action]').forEach(b => b.disabled = off);
+  if (!off) { const z = $('preuve'); if (z) z.dispatchEvent(new Event('input')); }
+}
+
+/* ---------- Plateau ---------- */
+const CX = 350, SC = 220, YH = -260, HC = 5.018, Z0 = 1.0, DZ = 0.12;
+const P = (X, z) => [CX + X * SC / z, YH + HC * SC / z];
+const coin = (col, row) => P(-1.5 + col * 0.6, Z0 + row * DZ);
+function centre(col, row) { const [x, y] = P(-1.2 + col * 0.6, Z0 + (row + .5) * DZ); return [x, y, 1 / (Z0 + (row + .5) * DZ)]; }
+let graine = 7; const rnd = () => (graine = graine * 16807 % 2147483647) / 2147483647;
+const TEINTES = Array.from({ length: 25 }, () => Math.round(rnd() * 22 - 11));
+const LIB = { approuvee: ['Accomplie', 'ok'], en_attente: ["En attente d'approbation", 'att'], en_cours: ['En cours', 'cours'], a_faire: ['À faire', ''] };
+function pion() { if (!V) return [0, 0]; const r = V.niv - 1, c = V.grille[r].findIndex(t => t.etat !== 'approuvee'); return [r, c < 0 ? 4 : c]; }
+
+function rendrePlancher() {
+  const n = V ? V.niv - 1 : 0, [pr, pc] = pion();
+  let h = '';
+  for (let row = 4; row >= 0; row--) for (let col = 0; col < 5; col++) {
+    const pts = [coin(col, row), coin(col + 1, row), coin(col + 1, row + 1), coin(col, row + 1)].map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
+    const t = V ? V.grille[row][col] : { etat: 'verrouillee' };
+    const ouverte = V && row <= n;
+    const k = TEINTES[row * 5 + col];
+    const [mx, my, f] = centre(col, row);
+    const choisie = S.choix && S.choix[0] === row && S.choix[1] === col;
+    const lab = !V ? 'Dalle, ' + RANGEES[row] : t.etat === 'verrouillee' ? 'Dalle verrouillée, ' + RANGEES[row] : t.passee ? 'Quête accomplie, ' + RANGEES[row] : (t.title || 'Quête') + ', ' + LIB[t.etat][0];
+    h += '<g class="dalle' + (choisie ? ' choisie' : '') + '" tabindex="0" role="button" aria-label="' + esc(lab) + '" data-r="' + row + '" data-c="' + col + '">';
+    h += '<polygon class="f" points="' + pts + '" fill="hsl(33,' + (32 + k / 3) + '%,' + (58 + k / 2) + '%)" stroke="#5a4532" stroke-width="3"/>';
+    h += '<polygon points="' + pts + '" fill="#1a0f07" opacity="' + (ouverte ? (row === n ? 0 : .12) : .18 + row * .07).toFixed(2) + '" pointer-events="none"/>';
+    if (V && row === n) h += '<polygon points="' + pts + '" fill="#ffb85a" opacity=".14" pointer-events="none"/>';
+    const g = GRAVURES[row + '-' + col];
+    if (g) h += '<g transform="translate(' + mx.toFixed(1) + ',' + my.toFixed(1) + ') scale(' + (f * 1.25).toFixed(3) + ',' + (f * .78).toFixed(3) + ')" fill="none" stroke="#4a3626" stroke-width="3.2" stroke-linejoin="round" pointer-events="none" opacity=".85">' + GRAV[g] + '</g>';
+    const at = 'translate(' + (mx + 34 * f).toFixed(1) + ',' + (my - 4 * f).toFixed(1) + ') scale(' + f.toFixed(3) + ',' + (f * .7).toFixed(3) + ')';
+    if (t.etat === 'approuvee') h += '<g transform="' + at + '" pointer-events="none"><circle r="15" fill="#9e2a22"/><path d="M-7 0l5 5 9-10" stroke="#f4d9b8" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>';
+    if (t.etat === 'en_attente') h += '<g transform="' + at + '" pointer-events="none"><circle r="15" fill="#f5dca5" stroke="#8a6a1c" stroke-width="2"/><path d="M-5-8h10M-5 8h10M-4-8c0 6 8 6 8 8s-8 2-8 8M4-8c0 6-8 6-8 8s8 2 8 8" stroke="#6a4200" stroke-width="2" fill="none"/></g>';
+    if (t.etat === 'en_cours') h += '<g transform="' + at + '" pointer-events="none"><circle r="16" fill="#efe6f7" stroke="#41285e" stroke-width="2"/><text y="6" text-anchor="middle" font-family="Georgia,serif" font-size="15" font-weight="700" fill="#41285e">' + t.progress + '/' + t.target + '</text></g>';
+    h += '</g>';
+  }
+  $('plancher').innerHTML = h;
+  const [cx, cy, ck] = centre(2, 4), [px, py, pk] = centre(pc, pr);
+  $('figurines').innerHTML =
+    '<g transform="translate(' + cx.toFixed(1) + ',' + (cy + 10 * ck).toFixed(1) + ') scale(' + (ck * 1.9).toFixed(3) + ')"><ellipse cy="2" rx="30" ry="7" fill="#000" opacity=".35"/><rect x="-26" y="-26" width="52" height="28" rx="3" fill="#7a3a1e"/><path d="M-26 -26a26 14 0 0 1 52 0z" fill="#8e4a24"/><rect x="-26" y="-28" width="52" height="5" fill="#d9a441"/><rect x="-28" y="-26" width="5" height="28" fill="#d9a441"/><rect x="23" y="-26" width="5" height="28" fill="#d9a441"/><rect x="-5" y="-22" width="10" height="12" rx="2" fill="#e7c068"/><circle cy="-16" r="2" fill="#3b2414"/></g>' +
+    (V ? '<g transform="translate(' + px.toFixed(1) + ',' + (py + 8 * pk).toFixed(1) + ') scale(' + (pk * 1.35).toFixed(3) + ')"><ellipse cy="0" rx="34" ry="10" fill="#3b2414"/><ellipse cy="-4" rx="30" ry="8" fill="#6b4423"/><path d="M-16 -6l4-40h24l4 40z" fill="#8e1f1f"/><path d="M-8 -44h16v26h-16z" fill="#b5651d"/><rect x="-10" y="-30" width="20" height="5" fill="#3b2414"/><circle cy="-56" r="11" fill="#eac2a0"/><path d="M-20 -62h40l-6-6h-28z" fill="#5a3418"/><path d="M-12 -68c2-10 22-10 24 0z" fill="#5a3418"/><path d="M8 -70c8-6 18-8 24-4-8 0-16 4-22 8z" fill="#c9483c"/><rect x="-26" y="-34" width="10" height="20" rx="3" fill="#7a5418"/></g>' : '');
+  $('plancher').querySelectorAll('.dalle').forEach(el => {
+    const go = () => { if (!V) return; S.choix = [+el.dataset.r, +el.dataset.c]; S.msg = ''; S.err = ''; rendrePlancher(); rendreDetail(); };
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } });
+  });
+}
+
+/* ---------- Le parchemin sous le plateau ---------- */
+const messages = () => (S.msg ? '<p class="msg" role="status">' + esc(S.msg) + '</p>' : '') + (S.err ? '<p class="err" role="alert">' + esc(S.err) + '</p>' : '');
+function rendreEntree() {
+  if (SANS_REGLAGES) { $('detail').innerHTML = '<h3>Le jeu n\'est pas encore relié</h3><p>Il manque l\'adresse du projet Supabase et sa clé publique dans les réglages de cette page.</p>'; return; }
+  let h = '<h3>Entrer dans l\'aventure</h3>';
+  if (S.etape === 'courriel') {
+    h += '<p>Inscrivez votre courriel. Vous recevrez un code pour entrer. Aucun mot de passe.</p><label class="champ" for="courriel">Votre courriel</label><input id="courriel" type="email" autocomplete="email" inputmode="email" value="' + esc(S.courriel) + '"><button class="bouton" data-action id="envoyerCode">Recevoir mon code</button>';
+  } else {
+    h += '<p>Un courriel est parti à <b>' + esc(S.courriel) + '</b>. Inscrivez le code qu\'il contient, ou touchez le lien du courriel.</p><label class="champ" for="code">Le code reçu</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"><div class="rangee"><button class="bouton" data-action id="entrer">Entrer</button><button class="bouton sobre" id="autreCourriel">Changer de courriel</button></div>';
+  }
+  $('detail').innerHTML = h + messages();
+  const ec = $('envoyerCode');
+  if (ec) ec.onclick = async () => {
+    const c = $('courriel').value.trim(); S.courriel = c;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) { S.err = 'Ce courriel ne semble pas complet.'; return rendreEntree(); }
+    ec.disabled = true; S.err = '';
+    try { await Reel.demanderCode(c); S.etape = 'code'; S.msg = ''; } catch (e) { S.err = e.message; }
+    rendreEntree();
+  };
+  const en = $('entrer');
+  if (en) en.onclick = async () => {
+    const code = $('code').value.replace(/\s/g, '');
+    if (!code) { S.err = 'Inscrivez le code reçu.'; return rendreEntree(); }
+    en.disabled = true; S.err = '';
+    try { await Reel.verifierCode(S.courriel, code); await demarrer(); } catch (e) { S.err = /expired|invalid/i.test(e.message) ? 'Ce code ne fonctionne pas ou a expiré. Demandez-en un nouveau.' : e.message; rendreEntree(); }
+  };
+  const ac = $('autreCourriel'); if (ac) ac.onclick = () => { S.etape = 'courriel'; S.err = ''; rendreEntree(); };
+}
+
+function rendreBienvenue() {
+  $('detail').innerHTML = '<h3>Bienvenue dans l\'aventure des trésors</h3>' +
+    '<p>Ici, on avance en racontant, en documentant et en réveillant des objets, jamais en dépensant. Chaque quête accomplie et approuvée par Gendar Bagman vous donne de l\'expérience et un Boud\'Art. Chaque item gagné à l\'encan vous donne aussi un Boud\'Art.</p>' +
+    '<p>Inscrivez votre nom tel qu\'il paraît sur Facebook, pour que Gendar Bagman vous reconnaisse, et choisissez un surnom d\'aventurier.</p>' +
+    '<label class="champ" for="bNom">Votre nom</label><input id="bNom" maxlength="45" autocomplete="name" value="' + esc(V.p.name) + '">' +
+    '<label class="champ" for="bSurnom">Votre surnom</label><input id="bSurnom" maxlength="45" value="' + esc(V.p.nickname) + '">' +
+    '<button class="bouton" data-action id="commencer">Commencer l\'aventure</button>' + messages();
+  $('commencer').onclick = async () => {
+    const n = $('bNom').value.trim(), s = $('bSurnom').value.trim();
+    if (!n || !s) { S.err = 'Inscrivez un nom et un surnom.'; return rendreBienvenue(); }
+    if (S.occupe) return; S.occupe = true; S.err = '';
+    try { await API.rpc('efqc_profile', { n, nick: s, s: V.p.status }); await API.rpc('efqc_welcome'); await charger(); }
+    catch (e) { S.err = e.message; rendreBienvenue(); }
+    finally { S.occupe = false; }
+  };
+}
+
+function rendreDetail() {
+  if (!V) return rendreEntree();
+  if (!V.p.welcome_seen) return rendreBienvenue();
+  if (!S.choix) S.choix = pion();
+  const [r, c] = S.choix, t = V.grille[r][c];
+  let h;
+  if (t.etat === 'verrouillee' && r > V.niv - 1) {
+    h = '<h3>Dalle verrouillée</h3><p>Cette dalle appartient à la rangée ' + esc(RANGEES[r]) + '. Sa quête se révèle quand vous atteignez ce niveau.</p>';
+  } else if (t.etat === 'verrouillee') {
+    h = DEMO ? '<h3>Fin de la démonstration</h3><p>Les quêtes de cette rangée ne sont pas dans la page de démonstration, pour qu\'elles restent une surprise.</p>'
+             : '<h3>Quête en préparation</h3><p>Cette quête n\'est pas encore prête. Revenez bientôt.</p>';
+  } else if (t.passee) {
+    h = '<h3>Quête accomplie</h3><p>Vous avez franchi la rangée ' + esc(RANGEES[r]) + '.</p>';
+  } else {
+    const mes = V.reviews.filter(x => x.title === t.title);
+    const reste = t.target - t.progress - t.pending;
+    h = '<h3>' + esc(t.title) + '</h3><p class="consigne">' + esc(t.instructions) + '</p>';
+    h += '<p><span class="etat ' + LIB[t.etat][1] + '">' + LIB[t.etat][0] + '</span> ';
+    if (t.target > 1) h += 'Contributions approuvées : ' + t.progress + ' sur ' + t.target + (t.pending ? ' · en attente : ' + t.pending : '');
+    h += '</p>';
+    h += mes.map(x => '<div class="contrib ' + esc(x.status) + '"><b>' + ({ approved: 'Approuvée', pending: 'En attente de Gendar Bagman', rejected: 'Refusée' }[x.status] || '') + '</b>' + lier(x.evidence) + (x.reason ? '<span class="motif">Motif : ' + esc(x.reason) + '</span>' : '') + '</div>').join('');
+    if (t.etat !== 'approuvee' && reste > 0) {
+      const ph = { reveal: 'Collez le lien de la publication Facebook, puis votre commentaire.', anecdote: 'Racontez un seul souvenir ici.', information: 'Un fait, avec sa source.' }[t.kind] || 'Votre contribution.';
+      const b = S.brouillon[t.id] || '';
+      h += '<label class="champ" for="preuve">' + (t.target > 1 ? 'Contribution ' + (t.progress + t.pending + 1) + ' sur ' + t.target : 'Votre contribution') + '</label><textarea id="preuve" rows="5" maxlength="4000" placeholder="' + esc(ph) + '">' + esc(b) + '</textarea><div class="compte" id="compte"></div>';
+      h += '<button class="bouton" data-action id="soumettre">Envoyer ma contribution</button>';
+    } else if (t.etat === 'en_attente') {
+      h += '<p>Tout est envoyé. Le crédit arrive seulement après l\'approbation de Gendar Bagman.</p>';
+    }
+    h += '<p class="petit">Récompense après approbation : ' + esc(t.xp) + ' points d\'expérience et ' + esc(t.reward) + ' Boud\'Art.</p>';
+  }
+  $('detail').innerHTML = h + messages();
+  const zone = $('preuve');
+  if (zone) {
+    const maj = () => { S.brouillon[t.id] = zone.value; const n = zone.value.trim().length; $('compte').textContent = n + ' / 4000' + (n < 15 ? ' · au moins 15 caractères' : ''); $('soumettre').disabled = n < 15 || S.occupe; };
+    zone.addEventListener('input', maj); maj();
+    $('soumettre').onclick = () => {
+      const txt = zone.value.trim();
+      if (t.kind === 'reveal' && !FB.test(txt.match(/https:\/\/\S+/)?.[0] || '')) { S.err = 'Ajoutez le lien Facebook de la publication, puis votre commentaire.'; return rendreDetail(); }
+      agir('efqc_quest', { qid: t.id, evidence_text: txt }, () => { S.brouillon[t.id] = ''; S.msg = 'Contribution envoyée. Vos compteurs bougent seulement après l\'approbation de Gendar Bagman.'; });
+    };
+  }
+}
+
+function rendreFiche() {
+  const p = V.p;
+  if (S.edition) {
+    $('nom').innerHTML = '<input id="eNom" maxlength="45" value="' + esc(p.name) + '" aria-label="Nom">';
+    $('surnom').innerHTML = '<input id="eSurnom" maxlength="45" value="' + esc(p.nickname) + '" aria-label="Surnom">';
+    $('modifier').textContent = 'Enregistrer';
+  } else {
+    $('nom').textContent = p.name; $('surnom').textContent = p.nickname; $('modifier').textContent = 'Modifier mon nom';
+  }
+  $('statut').value = p.status;
+  $('niveau').textContent = V.niv; $('rang').textContent = RANGEES[V.niv - 1];
+  $('ba').textContent = p.boudart; $('xp').textContent = p.xp;
+}
+
+const garde = l => (!S.cat || l.category === S.cat) && (!S.q || plat(l.name + ' ' + l.number + ' ' + libCat(l.category)).includes(S.q));
+function rendreInventaires() {
+  const toutes = V.mises.map(m => m.lot).concat(V.tresors);
+  const freq = {}; toutes.forEach(l => { freq[l.category] = (freq[l.category] || 0) + 1; });
+  const trois = Object.keys(freq).sort((a, b) => freq[b] - freq[a] || libCat(a).localeCompare(libCat(b), 'fr')).slice(0, 3);
+  $('cat').innerHTML = '<option value="">Toutes les catégories</option>' + Object.keys(CATS).sort((a, b) => libCat(a).localeCompare(libCat(b), 'fr')).map(c => '<option value="' + esc(c) + '"' + (c === S.cat ? ' selected' : '') + '>' + esc(libCat(c)) + '</option>').join('');
+  $('puces').innerHTML = trois.map(c => '<button aria-pressed="' + (c === S.cat) + '" data-c="' + esc(c) + '">' + esc(libCat(c)) + '</button>').join('');
+  $('puces').querySelectorAll('button').forEach(b => b.onclick = () => { S.cat = S.cat === b.dataset.c ? '' : b.dataset.c; rendreInventaires(); });
+  const m = V.mises.filter(x => garde(x.lot));
+  $('mises').innerHTML = m.length ? m.map(x => {
+    const cls = x.status === 'Dépassé' ? 'rouge' : x.status === 'Gagné — à payer' ? 'gagne' : '';
+    const opts = ETATS.filter(e => e !== 'Gagné — à payer' || x.ended || x.status === e).map(e => '<option' + (e === x.status ? ' selected' : '') + '>' + esc(e) + '</option>').join('');
+    return '<div class="tuile ' + cls + '">' + media(x.lot) + '<span class="nom">' + esc(x.lot.name) + '</span><select data-lot="' + esc(x.lot.id) + '" aria-label="État de ma mise sur ' + esc(x.lot.name) + '"' + (x.closed ? ' disabled' : '') + '>' + opts + '</select>' + (x.status === 'Gagné — à payer' ? '<button class="mini vert" data-action data-paye="' + esc(x.lot.id) + '">C\'est payé</button>' : '') + '</div>';
+  }).join('') : '<p class="vide">' + (V.mises.length ? 'Aucune mise dans cette recherche.' : 'Aucune mise active. Ajoutez celles que vous suivez.') + '</p>';
+  $('mises').querySelectorAll('select[data-lot]').forEach(s => s.onchange = () => agir('efqc_mark', { lid: s.dataset.lot, st: s.value }, null, 'inv'));
+  $('mises').querySelectorAll('[data-paye]').forEach(b => b.onclick = () => agir('efqc_paid', { lid: b.dataset.paye }, () => { S.msgInv = 'Bravo ! Le trésor rejoint votre coffre.'; }, 'inv'));
+  const t = V.tresors.filter(garde), voir = S.tous ? t : t.slice(0, 6);
+  $('tresors').innerHTML = voir.length ? voir.map(l => '<div class="tuile gagne">' + media(l) + '<span class="nom">' + esc(l.name) + '</span><b>Gagné</b></div>').join('') : '<p class="vide">' + (V.tresors.length ? 'Aucun trésor dans cette recherche.' : 'Votre coffre attend son premier trésor.') + '</p>';
+  $('tous').hidden = t.length <= 6;
+  $('tous').textContent = S.tous ? 'Voir moins de trésors' : 'Voir tous mes trésors';
+  $('envoi').disabled = !V.tresors.length;
+  const im = $('invMsg'); im.hidden = !(S.errInv || S.msgInv); im.className = S.errInv ? 'err' : 'msg'; im.textContent = S.errInv || S.msgInv || '';
+  rendreTrouveur();
+}
+
+async function rendreTrouveur() {
+  const zone = $('trouveur'); if (zone.hidden) return;
+  if (!S.lotsOuverts) {
+    $('trouves').innerHTML = '<p class="petit">Chargement des lots de l\'encan…</p>';
+    try { const ouverts = S.encans.filter(e => !e.closed && new Date(e.ends_at) > new Date()); S.lotsOuverts = await API.lots(ouverts.map(e => e.id)); }
+    catch (e) { $('trouves').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+  }
+  const q = plat($('cherLot').value.trim());
+  const deja = new Set(V.mises.map(m => m.lot.id).concat(V.tresors.map(l => l.id)));
+  if (!S.lotsOuverts.length) { $('trouves').innerHTML = '<p class="petit">Aucun encan ouvert pour le moment.</p>'; return; }
+  if (!q) { $('trouves').innerHTML = '<p class="petit">Tapez un numéro ou un mot du nom du lot.</p>'; return; }
+  const res = S.lotsOuverts.filter(l => !deja.has(l.id) && plat(l.name + ' ' + l.number + ' ' + libCat(l.category)).includes(q)).slice(0, 8);
+  $('trouves').innerHTML = res.length ? res.map(l => '<div class="trouve"><span>' + esc(l.name) + '<small>' + esc(libCat(l.category)) + '</small></span><button class="mini" data-action data-mise="' + esc(l.id) + '">J\'ai misé</button></div>').join('') : '<p class="petit">Aucun lot ne correspond.</p>';
+  $('trouves').querySelectorAll('[data-mise]').forEach(b => b.onclick = () => agir('efqc_mark', { lid: b.dataset.mise, st: 'Je mène' }, () => { S.msgInv = 'Mise ajoutée.'; }, 'inv'));
+}
+
+/* ---------- Table de Gendar Bagman ---------- */
+function rendreAdmin() {
+  const a = $('admin'); a.hidden = !V || !V.admin; if (a.hidden) return;
+  const am = $('adminMsg'); am.hidden = !(S.adminMsg || S.errAdmin); am.className = S.errAdmin ? 'err' : 'msg'; am.textContent = S.errAdmin || S.adminMsg;
+  $('file').innerHTML = V.file.length ? V.file.map(x => '<div class="carte"><b>' + esc(x.name) + '</b> (' + esc(x.nickname) + ') · ' + esc(x.quest) + '<div class="preuve">' + lier(x.evidence) + '</div>' +
+    (S.refus === x.id ? '<label class="champ" for="motif">Motif du refus (visible par le joueur)</label><textarea id="motif" rows="2" maxlength="300"></textarea><div class="rangee"><button class="bouton rouge" data-action data-refuser="' + esc(x.id) + '">Envoyer le refus</button><button class="bouton sobre" data-annuler>Annuler</button></div>'
+      : '<div class="rangee"><button class="bouton" data-action data-approuver="' + esc(x.id) + '">Approuver</button><button class="bouton sobre" data-motif="' + esc(x.id) + '">Refuser…</button></div>') + '</div>').join('') : '<p class="vide">Rien à lire pour le moment.</p>';
+  $('file').querySelectorAll('[data-approuver]').forEach(b => b.onclick = () => agir('efqc_review', { aid: b.dataset.approuver, approve: true }, () => { S.adminMsg = 'Contribution approuvée.'; }, 'admin'));
+  $('file').querySelectorAll('[data-motif]').forEach(b => b.onclick = () => { S.refus = b.dataset.motif; rendreAdmin(); $('motif').focus(); });
+  $('file').querySelectorAll('[data-annuler]').forEach(b => b.onclick = () => { S.refus = null; rendreAdmin(); });
+  $('file').querySelectorAll('[data-refuser]').forEach(b => b.onclick = () => {
+    const m = $('motif').value.trim(); if (!m) { S.adminMsg = ''; S.errAdmin = 'Écrivez un motif : le joueur le verra.'; const am = $('adminMsg'); am.hidden = false; am.className = 'err'; am.textContent = S.errAdmin; return; }
+    agir('efqc_review', { aid: b.dataset.refuser, approve: false, reason: m }, () => { S.refus = null; S.adminMsg = 'Refus envoyé avec son motif.'; }, 'admin');
+  });
+  $('gains').innerHTML = V.gains.length ? V.gains.map(g => '<div class="carte"><b>' + esc(g.name) + '</b> (' + esc(g.nickname) + ') · ' + esc(g.lot) + (g.url && FB.test(g.url) ? ' · <a href="' + esc(g.url) + '" target="_blank" rel="noopener noreferrer">voir la publication</a>' : '') + '<div class="rangee"><button class="bouton" data-action data-credit="' + esc(g.uid) + '|' + esc(g.lid) + '">Créditer 1 Boud\'Art</button></div></div>').join('') : '<p class="vide">Aucun gain à vérifier.</p>';
+  $('gains').querySelectorAll('[data-credit]').forEach(b => b.onclick = () => { const [uid, lid] = b.dataset.credit.split('|'); agir('efqc_verify_win', { uid, lid }, () => { S.adminMsg = 'Gain crédité.'; }, 'admin'); });
+  const maint = new Date();
+  $('encans').innerHTML = S.encans.length ? S.encans.map(e => {
+    const fin = new Date(e.ends_at), etat = e.closed ? 'clôturé' : fin > maint ? 'en cours' : 'terminé, à clôturer';
+    const btn = !e.closed && fin <= maint ? (S.confirmer === e.id ? '<button class="bouton rouge" data-action data-cloturer="' + esc(e.id) + '">Confirmer la clôture</button><button class="bouton sobre" data-annuler-cl>Annuler</button>' : '<button class="bouton sobre" data-avant="' + esc(e.id) + '">Clôturer…</button>') : '';
+    return '<div class="carte"><b>' + esc(e.title) + '</b><br><span class="petit">Fin : ' + esc(fin.toLocaleString('fr-CA', { dateStyle: 'long', timeStyle: 'short' })) + ' · ' + etat + '</span>' + (btn ? '<div class="rangee">' + btn + '</div>' : '') + (S.confirmer === e.id ? '<p class="petit">La clôture retire les mises non gagnées de tous les joueurs pour cet encan.</p>' : '') + '</div>';
+  }).join('') : '<p class="vide">Aucun encan.</p>';
+  $('encans').querySelectorAll('[data-avant]').forEach(b => b.onclick = () => { S.confirmer = b.dataset.avant; rendreAdmin(); });
+  $('encans').querySelectorAll('[data-annuler-cl]').forEach(b => b.onclick = () => { S.confirmer = null; rendreAdmin(); });
+  $('encans').querySelectorAll('[data-cloturer]').forEach(b => b.onclick = () => agir('efqc_close', { aid: b.dataset.cloturer }, () => { S.confirmer = null; S.adminMsg = 'Encan clôturé.'; }, 'admin'));
+}
+
+let importPret = null;
+function verifierImport() {
+  importPret = null; $('importer').disabled = true;
+  const out = $('importRapport'); let p;
+  try { p = JSON.parse($('importTexte').value); } catch (e) { out.innerHTML = '<p class="err">Ce n\'est pas un JSON valide : ' + esc(e.message) + '</p>'; return; }
+  const errs = [];
+  if (!p || typeof p !== 'object') errs.push('Le fichier doit être un objet.');
+  else {
+    if (!String(p.title || '').trim()) errs.push('Il manque le titre de l\'encan (title).');
+    if (!/^https:\/\/(www\.)?facebook\.com\//.test(p.album || '')) errs.push('L\'album doit être une adresse https://www.facebook.com/… (album).');
+    if (!p.ends_at || isNaN(new Date(p.ends_at))) errs.push('La date de fin est absente ou illisible (ends_at), par exemple 2026-12-13T20:00:00-05:00.');
+    if (!Array.isArray(p.lots)) errs.push('La liste des lots doit être un tableau (lots).');
+    else p.lots.forEach((l, i) => {
+      const n = 'Lot ' + (i + 1) + (l && l.name ? ' (' + l.name + ')' : '') + ' : ';
+      if (!l || !String(l.name || '').trim()) errs.push(n + 'nom manquant.');
+      if (!l || !CATS[l.category]) errs.push(n + 'catégorie inconnue « ' + (l && l.category) + ' ».');
+      if (!l || !FB.test(l.url || '')) errs.push(n + 'lien Facebook manquant ou invalide.');
+      if (l && l.photo_url && !/^https:\/\//.test(l.photo_url)) errs.push(n + 'la photo doit être une adresse https (jamais une image collée).');
+      if (l && Object.keys(l).some(k => /prix|price|montant|amount|mise|bid/i.test(k))) errs.push(n + 'contient un champ de prix ou de mise : à retirer.');
+    });
+  }
+  if (errs.length) { out.innerHTML = '<p class="err">' + errs.length + ' problème' + (errs.length > 1 ? 's' : '') + ' à corriger :</p><ul>' + errs.slice(0, 30).map(e => '<li>' + esc(e) + '</li>').join('') + '</ul>'; return; }
+  importPret = p; $('importer').disabled = false;
+  out.innerHTML = '<p class="msg">Fichier valide : ' + p.lots.length + ' lots pour « ' + esc(p.title) + ' ». Touchez Importer.</p>';
+}
+
+/* ---------- Assemblage ---------- */
+function rendreNote() {
+  const n = $('note');
+  if (DEMO) n.innerHTML = 'Démonstration : Camille est un personnage d\'exemple et les objets sont dessinés. Rien n\'est enregistré ; tout revient au départ si vous rechargez la page. <button id="basculer">' + (V && V.admin ? 'Revenir à la vue du joueur' : 'Voir la table de Gendar Bagman') + '</button>';
+  else if (V) n.innerHTML = 'Connecté' + (Reel.courriel() ? ' : ' + esc(Reel.courriel()) : '') + ' · <button id="sortir">Se déconnecter</button>';
+  else n.textContent = 'EFQC — L\'aventure des trésors';
+  const b = $('basculer'); if (b) b.onclick = async () => { Demo.basculerAdmin(); await charger(); if (V.admin) $('admin').scrollIntoView({ behavior: 'smooth' }); };
+  const s = $('sortir'); if (s) s.onclick = async () => { await Reel.sortir(); V = null; S.etape = 'courriel'; S.msg = ''; rendreTout(); };
+}
+function rendreTout() {
+  document.body.classList.toggle('hors', !V);
+  $('avantEntree').hidden = !!V;
+  rendrePlancher(); rendreDetail();
+  if (V) { rendreFiche(); rendreInventaires(); }
+  rendreAdmin(); rendreNote();
+}
+
+$('q').addEventListener('input', e => { S.q = plat(e.target.value.trim()); rendreInventaires(); });
+$('cat').addEventListener('change', e => { S.cat = e.target.value; rendreInventaires(); });
+$('statut').addEventListener('change', e => agir('efqc_profile', { n: V.p.name, nick: V.p.nickname, s: e.target.value }, null, 'inv'));
+$('modifier').onclick = () => {
+  if (!S.edition) { S.edition = true; return rendreFiche(); }
+  const n = $('eNom').value.trim(), s = $('eSurnom').value.trim(), fe = $('ficheErr');
+  if (!n || !s) { fe.hidden = false; fe.textContent = 'Le nom et le surnom ne peuvent pas être vides.'; return; }
+  fe.hidden = true; S.edition = false; agir('efqc_profile', { n, nick: s, s: V.p.status }, null, 'inv');
+};
+$('tous').onclick = () => { S.tous = !S.tous; rendreInventaires(); };
+$('ajouter').onclick = () => { const z = $('trouveur'); z.hidden = !z.hidden; $('ajouter').textContent = z.hidden ? '+ Ajouter une mise' : 'Fermer la recherche de lots'; if (!z.hidden) { $('cherLot').focus(); rendreTrouveur(); } };
+$('cherLot').addEventListener('input', rendreTrouveur);
+$('envoi').onclick = async () => {
+  const parEncan = {}; V.tresors.forEach(l => { (parEncan[l.auction_id] = parEncan[l.auction_id] || []).push(l); });
+  const dates = id => { const e = S.encans.find(x => x.id === id); return e ? new Date(e.ends_at) : new Date(0); };
+  const id = Object.keys(parEncan).sort((a, b) => dates(b) - dates(a))[0];
+  const e = S.encans.find(x => x.id === id), lots = parEncan[id] || [];
+  const texte = 'Bonjour Gendar Bagman,\nPourriez-vous m\'envoyer mes trésors, s\'il vous plaît ?\n' + (e ? e.title + '\n' : '') + lots.map(l => '• ' + l.name).join('\n') + '\nMerci !\n' + V.p.name + ' (' + V.p.nickname + ')';
+  let copie = false; try { await navigator.clipboard.writeText(texte); copie = true; } catch (err) { copie = false; }
+  const z = $('envoiZone'); z.hidden = false;
+  z.innerHTML = '<p class="msg">' + (copie ? 'Votre message est copié. ' : '') + (CFG.lienMessenger ? 'Collez-le dans Messenger pour Gendar Bagman.' : 'Envoyez-le à Gendar Bagman par Messenger.') + '</p><div class="boite-msg">' + esc(texte) + '</div>' + (CFG.lienMessenger && /^https:\/\//.test(CFG.lienMessenger) ? '<a class="bouton" href="' + esc(CFG.lienMessenger) + '" target="_blank" rel="noopener noreferrer">Ouvrir Messenger</a>' : '');
+};
+$('importFichier').addEventListener('change', async e => { const f = e.target.files[0]; if (f) { $('importTexte').value = await f.text(); verifierImport(); } });
+$('importVerifier').onclick = verifierImport;
+$('importer').onclick = () => { if (!importPret) return; const n = importPret.lots.length; agir('efqc_import', { payload: importPret }, () => { S.adminMsg = n + ' lots importés.'; S.lotsOuverts = null; $('importTexte').value = ''; $('importRapport').innerHTML = ''; importPret = null; $('importer').disabled = true; }, 'admin'); };
+$('exporter').onclick = async () => {
+  if (DEMO) { S.errAdmin = ''; S.adminMsg = 'Dans la démonstration, rien ne se télécharge. Dans le vrai jeu, ce bouton télécharge un fichier JSON de toute la base.'; return rendreAdmin(); }
+  try {
+    const data = await API.rpc('efqc_export');
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'efqc-export-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    S.errAdmin = ''; S.adminMsg = 'Export téléchargé. Gardez-le en lieu sûr.'; rendreAdmin();
+  } catch (e) { S.adminMsg = ''; S.errAdmin = e.message; rendreAdmin(); }
+};
+
+async function demarrer() {
+  S.err = ''; S.msg = '';
+  try { await charger(); }
+  catch (e) { V = null; S.err = e.message === 'Connexion requise' ? '' : e.message; if (!DEMO && !Reel.connecte()) S.etape = 'courriel'; rendreTout(); }
+}
+if (!DEMO) { const m = Reel.retourDuLien(); if (m) S.err = m; }
+rendreTout();
+if (API.connecte()) demarrer();
+})();
+</script>
+</body>
+</html>
